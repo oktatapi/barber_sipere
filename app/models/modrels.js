@@ -3,8 +3,8 @@ import sequelize from '../database/database.js'
 import Service from './service.js';
 import Staff from './staff.js';
 import Booking from './booking.js';
-import StaffSchedule from './staffschedule.js';
-import StaffTimeOff from './stafftimeoff.js';
+import StaffSchedule from './staffSchedule.js';
+import StaffTimeOff from './staffTimeOff.js';
 
 const db = {};
 

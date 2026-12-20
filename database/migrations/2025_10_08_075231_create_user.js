@@ -1,6 +1,6 @@
-import { DataTypes } from 'sequelize';
+import { DataTypes } from 'sequelize'
 
-async function up({context: QueryInterface}) {
+async function up({ context: QueryInterface }) {
   await QueryInterface.createTable('users', {
     id: {
       allowNull: false,
@@ -20,16 +20,22 @@ async function up({context: QueryInterface}) {
       type: DataTypes.STRING,
       allowNull: false
     },
-    roleId: {
-      type: DataTypes.INTEGER,
-      defaultValue: 0
+    role: {
+      type: DataTypes.ENUM,
+      values: ['customer', 'staff', 'admin'],
+      defaultValue: 'customer'
+    },
+    is_active: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: true
     },
     createdAt: { type: DataTypes.DATE },
-    updatedAt: { type: DataTypes.DATE }    
+    updatedAt: { type: DataTypes.DATE }
   });
 }
 
-async function down({context: QueryInterface}) {
+async function down({ context: QueryInterface }) {
   await QueryInterface.dropTable('users');
 }
 

@@ -9,7 +9,7 @@ const isAdmin = async (req, res, next) => {
                 message: 'User not found'
             })
         }
-        if(user.roleId === 1) {
+        if(user.role === 'admin') {
             next()
         }else {
             return res.status(403).json({

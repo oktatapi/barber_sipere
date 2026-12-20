@@ -10,8 +10,8 @@ const checkRole = (requiredRole) => {
                     message: 'User not found'
                 })
             }
-            const roles = [0, 1, 2]
-            const userRoleLevel = roles.indexOf(user.roleId)
+            const roles = ['customer','staff', 'admin']
+            const userRoleLevel = roles.indexOf(user.role)
             const requiredRoleLevel = roles.indexOf(requiredRole)
 
             if(userRoleLevel >= requiredRoleLevel) {

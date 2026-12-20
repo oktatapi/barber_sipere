@@ -7,9 +7,10 @@ import verifyToken from '../middleware/authjwt.js';
 import ServiceController from '../controllers/serviceController.js';
 import StaffController from '../controllers/staffController.js';
 import BookingController from '../controllers/bookingController.js';
-import StaffSchedulController from '../controllers/staffSchedulController.js';
 import StaffScheduleController from '../controllers/staffScheduleController.js';
 import StaffTimeOffController from '../controllers/staffTimeOffController.js';
+import attachUser from '../middleware/attachUser.js';
+import AuditlogsController from '../controllers/auditlogsController.js';
 
 router.post('/register', AuthController.register)
 router.post('/login', AuthController.login)
@@ -18,7 +19,7 @@ router.get('/users/:id', [verifyToken], UserController.show)
 router.put('/users/:id/password', [verifyToken], UserController.updatePassword)
 router.delete('/users/:id', [verifyToken], UserController.destroy)
 
-router.get('/services', ServiceController.index);
+router.get('/services', [attachUser], ServiceController.index);
 router.get('/services/:id', ServiceController.show);
 router.post('/services', ServiceController.store);
 router.put('/services/:id', ServiceController.update);
@@ -50,5 +51,7 @@ router.delete('/bookings/:id', BookingController.destroy);
 
 router.get('/staff/:staffId/schedules', StaffTimeOffController.index);
 router.get('/staff/:staffId/time-offs', StaffTimeOffController.index);
+
+router.get('/auditlogs', AuditlogsController.index);
 
 export default router

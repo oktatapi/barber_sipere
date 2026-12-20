@@ -1,7 +1,7 @@
 import request from 'supertest'
 import app from '../app/app.js'
 
-describe('/api/services', () => {
+describe.only('/api/services', () => {
     const restype= 'application/json; charset=utf-8'
     var token = null
 
@@ -10,7 +10,10 @@ describe('/api/services', () => {
         .post('/api/services')
         .set('Accept', 'application/json')
         .send({
-            name: 'Something'
+            name: 'Something',
+            description: 'Valami',
+            duration_min: 15,
+            price: 12
         })
         .expect('Content-Type', restype)
         .expect(201)

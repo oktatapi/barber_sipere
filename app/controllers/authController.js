@@ -44,7 +44,8 @@ const AuthController = {
         const user = {
             name: req.body.name,
             email: req.body.email,
-            password: bcrypt.hashSync(req.body.password)
+            password: bcrypt.hashSync(req.body.password),
+            role: req.body.role
         }
         const result = await User.create(user)
         
@@ -88,7 +89,7 @@ const AuthController = {
         }
     },
     async tryLogin(req, res, user) {
-        var token = jwt.sign({ id: user.id }, process.env.APP_KEY, {
+        var token = jwt.sign({ id: user.id, role: user.role }, process.env.APP_KEY, {
             expiresIn: 86400 //24 óra
         })
         res.status(200).json({

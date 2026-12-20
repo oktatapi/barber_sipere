@@ -9,7 +9,12 @@ const User = sequelize.define('user', {
         type: DataTypes.ENUM,
         values: ['customer','staff', 'admin'],
         defaultValue: 'customer'
-    }
+    },
+    is_active: {
+      type: DataTypes.BOOLEAN,
+      allowNull: true,
+      defaultValue: true
+    },    
 })
 
 export default User
