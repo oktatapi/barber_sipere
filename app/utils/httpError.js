@@ -8,7 +8,9 @@ class HttpError extends Error {
 }
 
 function sendErrorResponse(res, error) {
-    let status = error?.status || 500
+    const status = error?.status || 500
+    const isDev = process.env.NODE_ENV !== 'production'
+
     let message = error?.message || 'Error! The query is failed!'
 
     if (error?.name === 'SequelizeValidationError') {
@@ -19,17 +21,17 @@ function sendErrorResponse(res, error) {
         message = 'Ez a bejegyzés már létezik.'
     }
 
-    const payload = {
+    const response = {
         success: false,
         message: status === 500 ? 'Error! The query is failed!' : message
     }
 
-    if (process.env.NODE_ENV !== 'production') {
-        payload.error = error?.message || String(error)
-        if (error?.details) payload.details = error.details
+    if (isDev) {
+        response.error = error?.message || String(error)
+        if (error?.details) response.details = error.details
     }
 
-    return res.status(status).json(payload)
+    return res.status(status).json(response)
 }
 
 export { HttpError, sendErrorResponse }

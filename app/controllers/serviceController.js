@@ -1,48 +1,26 @@
 import recordAuditLog from '../services/auditLogService.js'
 import Service from '../models/service.js'
 import sequelize from '../database/database.js'
+import withController from '../utils/withController.js'
+import { HttpError } from '../utils/httpError.js'
 
 const ServiceController = {
-    async index(req, res) {
-        try {
-            await ServiceController.tryIndex(req, res)
-        }catch(error) {
-            res.status(500)
-            res.json({
-                success: false,
-                message: 'Error! The query is failed!',
-                error: error.message
-            })
-        }
-    },
-    async tryIndex(req, res) {
+    index: withController(async (req, res) => {
         const includeInactive = 
-            req.query.includeInactive === 'true' && req.user?.role === 'admin'
+            req.query.includeInactive === 'true' && 
+            req.user?.role === 'admin'
 
         const where = includeInactive ? {} : { is_active: true}
         const services = await Service.findAll({
             where,
             order: [['name', 'ASC']]
         })
-        res.status(200)
-        res.json({
+        res.status(200).json({
             success: true,
             data: services
         })
-    },
-    async show(req, res) {
-        try {
-            return await ServiceController.tryShow(req, res)
-        }catch(err) {
-            const status = err.status || 500
-            res.status(status)
-            res.json({
-                success: false,
-                message: err.message || 'Error! Error at szerver!'                
-            })
-        }
-    },
-    async tryShow(req, res) {
+    }),
+    show: withController(async (req, res) => {
         const id = Number(req.params.id)
 
         if(!Number.isInteger(id) || id <= 0) {
@@ -60,33 +38,12 @@ const ServiceController = {
             success: true,
             data: service
         })
-    },
-    async store(req, res) {
-        try {
-            await ServiceController.tryStore(req, res)
-        }catch(error) {
-            const status = error.status || 500
-            const isDev = process.env.NODE_ENV !== 'production'
-
-            const response = {
-                success: false,
-                message: status === 500 ? 'Error! The query is failed!' : error.message
-            }
-
-            if (isDev) {
-                response.error = error.message
-            }
-            res.status(status)
-            res.json(response)
-        }
-    },
-    async tryStore(req, res) {
+    }),
+    store: withController(async (req, res) => {
         const { name, description, duration_min, price, is_active } = req.body
 
         if(!name || typeof name !== 'string' || !name.trim()) {
-            const err = new Error('A szolgáltatás neve kötelező.')
-            err.status = 400
-            throw err
+            throw new HttpError(400, 'A szolgáltatás neve kötelező.')
         }
 
         const duration = Number(duration_min)
@@ -115,29 +72,8 @@ const ServiceController = {
             success: true,
             data: service
         })
-    },
-    async update(req, res) {
-        try {
-            await ServiceController.tryUpdate(req, res)
-        }catch(error) {
-
-            const status = error.status || 500
-            const isDev = process.env.NODE_ENV !== 'production'
-
-            const response = {
-                success: false,
-                message: status === 500 ? 'Error! The query is failed' : error.message
-            }
-
-            if (isDev) {
-                response.error = error.message
-            }
-
-            res.status(status)
-            res.json(response)
-        }
-    },
-    async tryUpdate(req, res) {
+    }),
+    update: withController(async (req, res) => {
         const id = Number(req.params.id)
         if (!Number.isInteger(id) || id <= 0) {
             const err = new Error('Érvénytelen szolgáltatás azonosító.')
@@ -195,28 +131,8 @@ const ServiceController = {
             success: true,
             data: service
         })
-    },
-    async destroy(req, res) {
-        try {
-            await ServiceController.tryDestroy(req, res)
-        }catch(error) {
-            const status = error.status || 500
-            const isDev = process.env.NODE_ENV !== 'production'
-
-            const response = {
-                success: false,
-                message: status === 500 ? 'Error! The query is failed' : error.message
-            }
-
-            if (isDev) {
-                response.error = error.message
-            }
-
-            res.status(status)
-            res.json(response)
-        }
-    },
-    async tryDestroy(req, res) {
+    }),
+    destroy: withController(async (req, res) => {
         const id = Number(req.params.id)
         if (!Number.isInteger(id) || id <=0) {
             const err = new Error('Érvénytelen szolgáltatás azonosító.')
@@ -262,7 +178,7 @@ const ServiceController = {
             success: true,
             data: service
         })
-    }
+    })
 }
 
 export default ServiceController

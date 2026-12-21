@@ -8,8 +8,14 @@ async function up({context: QueryInterface}) {
       primaryKey: true,
       type: DataTypes.INTEGER
     },
-    name: {
-      type: DataTypes.STRING
+    staff_id: { type: DataTypes.INTEGER,  allowNull: false },
+    day_of_week: { type: DataTypes.INTEGER, allowNull: false },
+    start_minute: { type: DataTypes.INTEGER, allowNull: false },
+    end_minute: { type: DataTypes.INTEGER, allowNull: false },
+    is_active: { 
+        type: DataTypes.BOOLEAN, 
+        allowNull: true, 
+        defaultValue: true
     },
     createdAt: { type: DataTypes.DATE },
     updatedAt: { type: DataTypes.DATE }    

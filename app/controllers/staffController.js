@@ -1,121 +1,155 @@
 import Staff from '../models/staff.js'
+import { HttpError } from '../utils/httpError.js'
+import withController from '../utils/withController.js'
+
+function parsePositiveId(rawId) {
+    const id = Number(rawId)
+    if (!Number.isInteger(id) || id <= 0) {
+        throw new HttpError(400, 'Érvénytelen munkatárs azonosító')
+    }
+    return id
+}
 
 const StaffController = {
-    async index(req, res) {
-        try {
-            await StaffController.tryIndex(req, res)
-        }catch(error) {
-            res.status(500)
-            res.json({
-                success: false,
-                message: 'Error! The query is failed!',
-                error: error.message
-            })
+    index: withController(async (req, res) => {
+        const where = {}
+        if (req.query.active !== 'false') {
+            where.is_active = true
         }
-    },
-    async tryIndex(req, res) {
-        const staff = await Staff.findAll()
+
+        const staff = await Staff.findAll({
+            where,
+            order: [['id', 'ASC']]
+        })
+
         res.status(200)
         res.json({
             success: true,
             data: staff
         })
-    },
-    async show(req, res) {
-        try {
-            await StaffController.tryShow(req, res)
-        }catch(error) {
-            res.status(500)
-            res.json({
-                success: false,
-                message: 'Error! The query is failed!',
-                error: error.message
-            })
+    }),
+    show: withController(async (req, res) => {
+        const id = parsePositiveId(req.params.id)
+        const staff = await Staff.findByPk(id)
+
+        if (!staff) {
+            throw new HttpError(404, 'A munkatárs nem található.')
         }
-    },
-    async tryShow(req, res) {
-        const staff = await Staff.findByPk(req.params.id)
+
         res.status(200)
         res.json({
             success: true,
             data: staff
         })
-    },
-    async store(req, res) {
-        try {
-            await StaffController.tryStore(req, res)
-        }catch(error) {
-            res.status(500)
-            res.json({
-                success: false,
-                message: 'Error! The query is failed!',
-                error: error.message
-            })
+    }),
+    store: withController(async (req, res) => {
+        const { name, email, bio, photo_url, phone, is_active } = req.body
+
+        if(!name || typeof name !== 'string' || !name.trim()) {
+            throw new HttpError(400, 'A munkatárs neve kötelező.')
         }
-    },
-    async tryStore(req, res) {
-        const staff = await Staff.create(req.body)
+
+        if(email !== undefined && email !== null && String(email).trim() !== '') {
+            const normalizeEmail = String(email).trim().toLowerCase()
+            const existing = await Staff.findOne({ where: { email: normalizeEmail}})
+            if (existing) {
+                throw new HttpError(409, 'Ezzel az email címmel már létezik munkatárs.')
+            }
+        }
+
+        const staff = await Staff.create({
+            name: name.trim(),
+            email: email ? String(email).trim().toLowerCase() : null,
+            bio: bio ? String(bio).trim() : null,
+            photo_url: photo_url ? String(photo_url).trim() : null,
+            phone: phone ? String(phone).trim() : null,
+            is_active: is_active !== undefined ? Boolean(is_active) : true
+        })
         res.status(201)
         res.json({
             success: true,
             data: staff
         })
-    },
-    async update(req, res) {
-        try {
-            await StaffController.tryUpdate(req, res)
-        }catch(error) {
-            let actualMessage = '';
-            if(error.message == 'Fail! Record not found!') {
-                actualMessage = error.message
-                res.status(404)
-            }else {
-                res.status(500)
-                actualMessage = 'Fail! The query is failed!'
+    }),
+    update: withController(async (req, res) => {
+        const id = parsePositiveId(req.params.id)
+        const staff = await Staff.findByPk(id)
+
+        if(!staff) {
+            throw new HttpError(404, 'A munkatárs nem található.')
+        }
+
+        const { name, email, bio, photo_url, phone, is_active } = req.body
+        const updates = {}
+
+        if (name !== undefined) {
+            if (typeof name !== 'string' || !name.trim()) {
+                throw new HttpError(400, 'A munkatárs neve nem lehet üres.')
             }
-            
-            res.json({
-                success: false,
-                message: actualMessage
-            })
+            updates.name = name.trim()
         }
-    },
-    async tryUpdate(req, res) {
-        const recordNumber = await Staff.update(req.body, {
-            where: { id: req.params.id }
-        })
-        if(recordNumber == 0) {
-            throw new Error('Fail! Record not found!')
+
+        if (email !== undefined) {
+            const normalizedEmail = email ? String(email).trim().toLowerCase() : null
+            if (normalizedEmail) {
+                const existing = await Staff.findOne({ where: { email: normalizedEmail}})
+                if (existing && existing.id !== staff.id) {
+                    throw new HttpError(409, 'Ezzel az email címmel már létezik munkatárs.')
+                }
+            }
+            updates.email = normalizedEmail
         }
-        const staff = await Staff.findByPk(req.params.id)
+
+        if (bio !== undefined) {
+            updates.bio = bio ? String(bio).trim() : null
+        }
+
+        if (photo_url !== undefined) {
+            updates.photo_url = photo_url ? String(photo_url).trim() : null
+        }
+
+        if (phone !== undefined) {
+            updates.phone = phone ? String(phone).trim() : null
+        }
+
+        if (is_active !== undefined) {
+            updates.is_active = Boolean(is_active)
+        }
+
+        await staff.update(updates)
+        
         res.status(200)
         res.json({
             success: true,
             data: staff
         })
-    },
-    async destroy(req, res) {
-        try {
-            await StaffController.tryDestroy(req, res)
-        }catch(error) {
-            res.status(500)
-            res.json({
-                success: false,
-                message: 'Error! The query is failed!',
-                error: error.message
+    }),
+    destroy: withController(async (req, res) => {
+        const id = parsePositiveId(req.params.id)
+        const staff = await Staff.findByPk(id)
+
+        if (!staff) {
+            throw new HttpError(404, 'A munkatárs nem található.')
+        }
+
+        const force = req.query.force === 'true'
+        if (force) {
+            await staff.destroy()
+            return res.status(200).json({
+                success: true,
+                message: 'A munkatárs véglegesen törölve.'
             })
         }
-    },
-    async tryDestroy(req, res) {
-        const staff = await Staff.destroy({
-            where: { id: req.params.id }
-        })
+
+        await staff.update({ is_active: false })
+
         res.status(200)
         res.json({
             success: true,
+            message: 'A munkatárs inaktiválva lett.',
             data: staff
         })
-    }
+    })
 }
 
 export default StaffController

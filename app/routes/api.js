@@ -37,11 +37,11 @@ router.post('/bookings', BookingController.store);
 router.put('/bookings/:id', BookingController.update);
 router.delete('/bookings/:id', BookingController.destroy);
 
-// router.get('/staffSchedules', StaffScheduleController.index);
-// router.get('/staffSchedules/:id', StaffScheduleController.show);
-// router.post('/staffSchedules', StaffScheduleController.store);
-// router.put('/staffSchedules/:id', StaffScheduleController.update);
-// router.delete('/staffSchedules/:id', StaffScheduleController.destroy);
+router.get('/staffSchedules', StaffScheduleController.index);
+router.get('/staffSchedules/:id', StaffScheduleController.show);
+router.post('/staffSchedules', StaffScheduleController.store);
+router.put('/staffSchedules/:id', StaffScheduleController.update);
+router.delete('/staffSchedules/:id', StaffScheduleController.destroy);
 
 // router.get('/staffTimeOffs', StaffTimeOffController.index);
 // router.get('/staffTimeOffs/:id', StaffTimeOffController.show);

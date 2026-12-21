@@ -1,7 +1,7 @@
 import request from 'supertest'
 import app from '../app/app.js'
 
-describe.only('/api/services', () => {
+describe('/api/services', () => {
     const restype= 'application/json; charset=utf-8'
     var token = null
 

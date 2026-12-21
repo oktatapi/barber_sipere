@@ -2,10 +2,10 @@ import { DataTypes } from 'sequelize'
 import sequelize from '../database/database.js'
 
 const Booking = sequelize.define('bookings', {
-    barber_id: {
+    staff_id: {
         type: DataTypes.INTEGER,
         allowNull: false,
-        references: { model: 'barbers', key: 'id' }
+        references: { model: 'staff', key: 'id' }
     },
     customer_id: {
         type: DataTypes.INTEGER,
