@@ -1,41 +1,61 @@
 import request from 'supertest'
 import app from '../app/app.js'
 
-describe('/api/staffTimeOffs', () => {
+describe('/api/staff-time-offs', () => {
     const restype= 'application/json; charset=utf-8'
     var token = null
 
-    it('post /staffTimeOffs ', async () => {
+    it('post /staff-time-offs ', async () => {
+
       await request(app)
-        .post('/api/staffTimeOffs')
+        .post('/api/staff')
         .set('Accept', 'application/json')
         .send({
-            name: 'Something'
+            name: 'Rond Elemér',
+            is_active: true
+        })
+        .expect('Content-Type', restype)
+        .expect(201)        
+
+      
+      await request(app)
+        .post('/api/staff-time-offs')
+        .set('Accept', 'application/json')
+        .send({
+            staff_id: 1,
+            date: '2027-01-06',
+            start_minute: 180,
+            end_minute: 200,
+            reason: 'Ez mi?'
         })
         .expect('Content-Type', restype)
         .expect(201)
 
     })
-    it('get /staffTimeOffs', async () => {
+    it('get /staff-time-offs', async () => {
       await request(app)
-        .get('/api/staffTimeOffs')
+        .get('/api/staff-time-offs')
         .set('Accept', 'application/json')
         .expect('Content-Type', restype)
         .expect(200)
     })
-    it('put /staffTimeOffs/:id', async () => {
+    it('put /staff-time-offs/:id', async () => {
       await request(app)
-        .put('/api/staffTimeOffs/1')
+        .put('/api/staff-time-offs/1')
         .set('Accept', 'application/json')
         .send({
-            name: 'Another'
+            staff_id: 1,
+            date: '2027-01-07',
+            start_minute: 180,
+            end_minute: 200,
+            reason: 'Ez mi?'
         })
         .expect('Content-Type', restype)
         .expect(200)
     })
-    it('delete /staffTimeOffs/:id', async () => {
+    it('delete /staff-time-offs/:id', async () => {
       await request(app)
-        .delete('/api/staffTimeOffs/1')
+        .delete('/api/staff-time-offs/1')
         .set('Accept', 'application/json')
         .expect(200)
     })

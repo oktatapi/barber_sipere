@@ -10,6 +10,18 @@
 | /api/services/:id | PUT | no | Update a service |
 | /api/services/:id | DELETE | no | Set inactive a service |
 
+### Új szolgáltatás
+
+```json
+{
+    name: "hajvágás",
+    description: "szimpla hajvágás",
+    duration_min: 15,
+    price: 37,
+    is_active: true,
+}
+```
+
 ### All services
 
 Auth only:
@@ -48,3 +60,43 @@ Endpoint: /api/auditlogs
 | /api/staffSchedules/:id | PUT | no | Update a staffSchedules |
 | /api/staffSchedules/:id?force=true | DELETE | no | Set inactive a staffSchedules |
 | /api/staffSchedules/:id | DELETE | no | Delte the staffSchedules |
+
+### Create művelet
+
+Munkarend felvétele:
+
+```json
+{
+    staff_id: 1,
+    day_of_week: 2,
+    start_minute:540,
+    end_minute: 1080,
+    is_active: true
+}
+```
+
+A day_of_week esetén:
+
+| Szám | Jelentés |
+| - | - |
+| 0 | vasárnap |
+| 1 | hétfő |
+| 2 | kedd |
+| 3 | szerda |
+| 4 | csütörtök |
+| 5 | péntek |
+| 6 | szombat |
+
+## Időpontfoglalás
+
+Booking.
+
+```json
+{
+    staff_id: 1,
+    service_id: 1,
+    booking_date: '2027-01-05',
+    start_minute: 600,
+    guest_name: 'Tona Ármin'
+}
+```

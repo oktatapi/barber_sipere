@@ -25,7 +25,7 @@ async function up({context: QueryInterface}) {
         allowNull: false,
         references: { model: 'services', key: 'id' }
     },
-    date: { type: DataTypes.DATEONLY,  allowNull: false  },
+    booking_date: { type: DataTypes.DATEONLY,  allowNull: false  },
     start_minute: { type: DataTypes.INTEGER,  allowNull: false  },
     end_minute: { type: DataTypes.INTEGER,  allowNull: false  },
     price_at_booking: { type: DataTypes.INTEGER,  allowNull: false  },

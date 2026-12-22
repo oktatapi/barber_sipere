@@ -19,7 +19,7 @@ const Booking = sequelize.define('bookings', {
         allowNull: false,
         references: { model: 'services', key: 'id' }
     },
-    date: { type: DataTypes.DATEONLY,  allowNull: false  },
+    booking_date: { type: DataTypes.DATEONLY,  allowNull: false  },
     start_minute: { type: DataTypes.INTEGER,  allowNull: false  },
     end_minute: { type: DataTypes.INTEGER,  allowNull: false  },
     price_at_booking: { type: DataTypes.INTEGER,  allowNull: false  },
@@ -32,7 +32,13 @@ const Booking = sequelize.define('bookings', {
     note: { type: DataTypes.TEXT,  allowNull: true  },
 }, {
     timestamps: true,
-    freezeTableName: true
+    freezeTableName: true,
+    indexes: [
+        {
+            name: 'idx_bookings_staff_date_status',
+            fields: ['staff_id', 'booking_date', 'status']
+        }
+    ]
 })
 
 export default Booking

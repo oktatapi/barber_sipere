@@ -1,121 +1,221 @@
+import { Op } from 'sequelize'
+import Staff from '../models/staff.js'
 import StaffTimeOff from '../models/staffTimeOff.js'
+import { HttpError } from '../utils/httpError.js'
+import withController from '../utils/withController.js'
+
+import {
+    parsePositiveId,
+    parseIsoDate,
+    validateMinuteRange
+} from '../utils/validators.js'
+import Booking from '../models/booking.js'
+
+async function ensureStaffExists(staffId) {
+    const staff = await Staff.findByPk(staffId)
+    if (!staff) {
+        throw new HttpError(404, 'A megadott munkatárs nem található.')
+    }
+    return staff
+}
+
+async function ensureNoTimeOffOverlap({ staffId, date, startMinute, endMinute, excludeId = null}) {
+    const where = {
+        staff_id: staffId,
+        date,
+        start_minute: { [Op.lt]: endMinute},
+        end_minute: { [Op.gt]: startMinute }
+    }
+
+    if (excludeId !== null) {
+        where.id = { [Op.ne]: excludeId }
+    }
+
+    const conflict = await StaffTimeOff.findOne({ where })
+    if (conflict) {
+        throw new HttpError(409, 'Ez a távollét ütközik egy már rögzített bejegyzéssel.')
+    }
+}
+
+async function ensureNoConflictingBooking({ staffId, date, startMinute, endMinute}) {
+    const conflictingBooking = await Booking.findOne({
+        where: {
+            staff_id: staffId,
+            booking_date: date,
+            status: { [Op.ne]: 'cancelled' },
+            start_minute: { [Op.lt]: endMinute },
+            end_minute: { [Op.gt]: startMinute}
+        }
+    })
+
+    if (conflictingBooking) {
+        throw new HttpError(
+            409,
+            'Ebben az időszakban már van aktív foglalás a munkatársnál. Előbb kezeld a foglalást.'
+        )
+    }
+}
 
 const StaffTimeOffController = {
-    async index(req, res) {
-        try {
-            await StaffTimeOffController.tryIndex(req, res)
-        }catch(error) {
-            res.status(500)
-            res.json({
-                success: false,
-                message: 'Error! The query is failed!',
-                error: error.message
-            })
+    index: withController(async (req, res) => {
+        const where = {}
+
+        if (req.query.staff_id !== undefined) {
+            where.staff_id = parsePositiveId(req.query.staff_id, 'munkatárs azonosító')
         }
-    },
-    async tryIndex(req, res) {
-        const staffTimeOffs = await StaffTimeOff.findAll()
-        res.status(200)
-        res.json({
-            success: true,
-            data: staffTimeOffs
-        })
-    },
-    async show(req, res) {
-        try {
-            await StaffTimeOffController.tryShow(req, res)
-        }catch(error) {
-            res.status(500)
-            res.json({
-                success: false,
-                message: 'Error! The query is failed!',
-                error: error.message
-            })
-        }
-    },
-    async tryShow(req, res) {
-        const staffTimeOff = await StaffTimeOff.findByPk(req.params.id)
-        res.status(200)
-        res.json({
-            success: true,
-            data: staffTimeOff
-        })
-    },
-    async store(req, res) {
-        try {
-            await StaffTimeOffController.tryStore(req, res)
-        }catch(error) {
-            res.status(500)
-            res.json({
-                success: false,
-                message: 'Error! The query is failed!',
-                error: error.message
-            })
-        }
-    },
-    async tryStore(req, res) {
-        const staffTimeOff = await StaffTimeOff.create(req.body)
-        res.status(201)
-        res.json({
-            success: true,
-            data: staffTimeOff
-        })
-    },
-    async update(req, res) {
-        try {
-            await StaffTimeOffController.tryUpdate(req, res)
-        }catch(error) {
-            let actualMessage = '';
-            if(error.message == 'Fail! Record not found!') {
-                actualMessage = error.message
-                res.status(404)
-            }else {
-                res.status(500)
-                actualMessage = 'Fail! The query is failed!'
+
+        if (req.query.from !== undefined || req.query.to !== undefined) {
+            const dateFilter = {}
+            if (req.query.from !== undefined) {
+                dateFilter[Op.gte] = parseIsoDate(req.query.from)
             }
-            
-            res.json({
-                success: false,
-                message: actualMessage
+            if (req.query.to !== undefined) {
+                dateFilter[Op.lte] = parseIsoDate(req.query.to)
+            }
+            where.date = dateFilter
+        }
+
+        const timeOffs = await StaffTimeOff.findAll({
+            where,
+            order: [
+                ['date', 'ASC'],
+                ['start_minute', 'ASC']
+            ]
+        })
+
+        res.status(200).json({
+            success: true,
+            data: timeOffs
+        })
+    }),
+    show: withController(async (req, res) => {
+        const id = parsePositiveId(req.params.id, 'távollét azonosító')
+        const timeOff = await StaffTimeOff.findByPk(id)
+
+        if (!timeOff) {
+            throw new HttpError(404, 'A távollét bejegyzés nem található.')
+        }
+
+        res.status(200).json({
+            success: true,
+            data: timeOff
+        })
+    }),
+    store: withController(async (req, res) => {
+        const staffId = parsePositiveId(req.body.staff_id, 'munkatárs azonosító')
+        const { dateStr: date} = parseIsoDate(req.body.date)
+        console.log('date:', date)
+
+        const rawStart = req.body.start_minute !== undefined 
+            ? req.body.start_minute : 0
+
+        const rawEnd = req.body.end_minute !== undefined
+            ? req.body.end_minute : 1440
+        
+        const { start, end } = validateMinuteRange(rawStart, rawEnd)
+
+        const reason = req.body.reason
+            ? String(req.body.reason).trim() : null
+
+        await ensureStaffExists(staffId)
+        await ensureNoTimeOffOverlap({ staffId, date, startMinute: start, endMinute: end})
+
+        if (req.query.force !== 'true') {
+            await ensureNoConflictingBooking({ staffId, date, startMinute: start, endMinute: end})
+        }
+
+
+
+        const timeOff = await StaffTimeOff.create({
+            staff_id: staffId,
+            date,
+            start_minute: start,
+            end_minute: end,
+            reason
+        })
+
+        res.status(201).json({
+            success: true,
+            data: timeOff
+        })
+    }),
+    update: withController(async (req, res) => {
+
+        const id = parsePositiveId(req.params.id, 'távollét azonosító')
+        const timeOff = await StaffTimeOff.findByPk(id)
+
+        if (!timeOff) {
+            throw new HttpError(404, 'A távollét bejegyzés nem található.')
+        }
+
+        const nextStaffId = req.body.staff_id !== undefined
+            ? parsePositiveId(req.body.staff_id, 'munkatárs azonosító')
+            : timeOff.staff_id
+
+        const nextDate = req.body.date !== undefined
+            ? parseIsoDate(req.body.date)
+            : timeOff.date
+
+        const rawStart = req.body.start_minute !== undefined
+            ? req.body.start_minute
+            : timeOff.start_minute
+        
+        const rawEnd = req.body.end_minute !== undefined
+            ? req.body.end_minute
+            : timeOff.end_minute
+
+        const { start, end} = validateMinuteRange(rawStart, rawEnd)
+
+        const nextReason = req.body.reason !== undefined
+            ? (req.body.reason ? String(req.body.reason).trim() : null)
+            : timeOff.reason
+        
+        await ensureStaffExists(nextStaffId)
+        await ensureNoTimeOffOverlap({
+            staffId: nextStaffId,
+            date: nextDate,
+            startMinute: start,
+            endMinute: end
+        })
+
+        if (req.query.force !== 'true') {
+            await ensureNoConflictingBooking({
+                staffId: nextStaffId,
+                date: nextDate,
+                startMinute: start,
+                endMinute: end
             })
         }
-    },
-    async tryUpdate(req, res) {
-        const recordNumber = await StaffTimeOff.update(req.body, {
-            where: { id: req.params.id }
+
+        await timeOff.update({
+            staff_id: nextStaffId,
+            date: nextDate,
+            start_minute: start,
+            end_minute: end,
+            reason: nextReason
         })
-        if(recordNumber == 0) {
-            throw new Error('Fail! Record not found!')
-        }
-        const staffTimeOff = await StaffTimeOff.findByPk(req.params.id)
-        res.status(200)
-        res.json({
+
+        res.status(200).json({
             success: true,
-            data: staffTimeOff
+            data: timeOff
         })
-    },
-    async destroy(req, res) {
-        try {
-            await StaffTimeOffController.tryDestroy(req, res)
-        }catch(error) {
-            res.status(500)
-            res.json({
-                success: false,
-                message: 'Error! The query is failed!',
-                error: error.message
-            })
+    }),
+    destroy: withController(async (req, res) => {
+        const id = parsePositiveId(req.params.id, 'távollét azonosító')
+        const timeOff = await StaffTimeOff.findByPk(id)
+
+        if(!timeOff) {
+            throw new HttpError(404, 'A távollét bejegyzés nem található.')
         }
-    },
-    async tryDestroy(req, res) {
-        const staffTimeOff = await StaffTimeOff.destroy({
-            where: { id: req.params.id }
-        })
-        res.status(200)
-        res.json({
+
+
+        await timeOff.destroy()
+
+        res.status(200).json({
             success: true,
-            data: staffTimeOff
+            message: 'A távollét bejegyzés törölve lett.'
         })
-    }
+    })
 }
 
 export default StaffTimeOffController

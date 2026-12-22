@@ -11,6 +11,11 @@ import StaffScheduleController from '../controllers/staffScheduleController.js';
 import StaffTimeOffController from '../controllers/staffTimeOffController.js';
 import attachUser from '../middleware/attachUser.js';
 import AuditlogsController from '../controllers/auditlogsController.js';
+import AvailabilityController from '../controllers/availabilityController.js';
+import { authorizeRoles, requireAuth } from '../middleware/auth.js';
+
+const adminOnly = authorizeRoles('admin')
+const staffOrAdmin = authorizeRoles('staff', 'admin')
 
 router.post('/register', AuthController.register)
 router.post('/login', AuthController.login)
@@ -31,23 +36,23 @@ router.post('/staff', StaffController.store);
 router.put('/staff/:id', StaffController.update);
 router.delete('/staff/:id', StaffController.destroy);
 
-router.get('/bookings', BookingController.index);
-router.get('/bookings/:id', BookingController.show);
+router.get('availability', AvailabilityController.index)
+
 router.post('/bookings', BookingController.store);
-router.put('/bookings/:id', BookingController.update);
-router.delete('/bookings/:id', BookingController.destroy);
+router.patch('/booking/:id/cancel', attachUser, requireAuth, BookingController.cancel)
+router.patch('/booking/:id/status', attachUser, requireAuth, staffOrAdmin, BookingController.updateStatus)
 
-router.get('/staffSchedules', StaffScheduleController.index);
-router.get('/staffSchedules/:id', StaffScheduleController.show);
-router.post('/staffSchedules', StaffScheduleController.store);
-router.put('/staffSchedules/:id', StaffScheduleController.update);
-router.delete('/staffSchedules/:id', StaffScheduleController.destroy);
+router.get('/staff-schedules', StaffScheduleController.index);
+router.get('/staff-schedules/:id', StaffScheduleController.show);
+router.post('/staff-schedules', StaffScheduleController.store);
+router.put('/staff-schedules/:id', StaffScheduleController.update);
+router.delete('/staff-schedules/:id', StaffScheduleController.destroy);
 
-// router.get('/staffTimeOffs', StaffTimeOffController.index);
-// router.get('/staffTimeOffs/:id', StaffTimeOffController.show);
-// router.post('/staffTimeOffs', StaffTimeOffController.store);
-// router.put('/staffTimeOffs/:id', StaffTimeOffController.update);
-// router.delete('/staffTimeOffs/:id', StaffTimeOffController.destroy);
+router.get('/staff-time-offs', StaffTimeOffController.index);
+router.get('/staff-time-offs/:id', StaffTimeOffController.show);
+router.post('/staff-time-offs', StaffTimeOffController.store);
+router.put('/staff-time-offs/:id', StaffTimeOffController.update);
+router.delete('/staff-time-offs/:id', StaffTimeOffController.destroy);
 
 router.get('/staff/:staffId/schedules', StaffTimeOffController.index);
 router.get('/staff/:staffId/time-offs', StaffTimeOffController.index);

@@ -4,39 +4,11 @@ import { HttpError } from '../utils/httpError.js'
 import withController from '../utils/withController.js'
 import Staff from '../models/staff.js'
 
-function parsePositiveId(rawId, label = 'azonosító') {
-    const id = Number(rawId)
-    if (!Number.isInteger(id) || id <= 0) {
-        throw new HttpError(400, `Érvénytelen ${label}`)
-    }
-    return id
-}
-
-function validateDayOfWeek(rawDay) {
-    const day = Number(rawDay)
-    if (!Number.isInteger(day) || day < 0 || day > 6) {
-        throw new HttpError(400, 'A day_of_week értékek 0 és 6 között egész számnak kell lennie.')
-    }
-    return day
-}
-
-function validateMinuteRange(startMinute, endMinute) {
-    const start = Number(startMinute)
-    const end = Number(endMinute)
-
-    if (!Number.isInteger(start) || start < 0 || start >= 1440) {
-        throw new HttpError(400, 'A start_minute értékének 0 és 1439 közötti egész számnak kell lennie')
-    }
-
-    if (!Number.isInteger(end) || end <= 0 || end > 1440) {
-        throw new HttpError(400, 'Az and_minute értékének 1 és 1440 között egész számnak kell lennie')
-    }
-
-    if (end <= start) {
-        throw new HttpError(400, 'Az end_minute értékének nagyobbnak kell lennie a start_minute értékénél.')
-    }
-    return { start, end }
-}
+import { 
+    parsePositiveId, 
+    validateDayOfWeek,
+    validateMinuteRange,
+} from '../utils/validators.js'
 
 async function ensureStaffExists(staffId) {
     const staff = await Staff.findByPk(staffId)
