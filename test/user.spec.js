@@ -1,13 +1,13 @@
 import supertest from 'supertest'
 import app from '../app/app.js'
 
-describe('/api/register and /api/login', () => {
+describe('user.spec: /api/auth/register and /api/login', () => {
     const restype= 'application/json; charset=utf-8'
     var token = null
 
-    it('post /register ', async () => {
+    it('post /auth/register ', async () => {
       await supertest(app)
-        .post('/api/register')
+        .post('/api/auth/register')
         .set('Accept', 'application/json')
         .send({
             name: 'mari',
@@ -19,9 +19,9 @@ describe('/api/register and /api/login', () => {
         .expect(201)
 
     })
-    it('post /login ', async () => {
+    it('post /auth/login ', async () => {
       const res = await supertest(app)
-        .post('/api/login')
+        .post('/api/auth/login')
         .set('Accept', 'application/json')
         .send({
             name: 'mari',
@@ -29,7 +29,7 @@ describe('/api/register and /api/login', () => {
         })
         .expect('Content-Type', restype)
         .expect(200)
-        token = res.body.accessToken
+        token = res.body.access_token
         if(!token) {
           throw new Error('No token')
         }        

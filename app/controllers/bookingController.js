@@ -44,6 +44,61 @@ function assertTransitionAllowed(currentStatus, nextStatus) {
 }
 
 const BookingController = {
+    index: withController(async (req, res) => {
+        const where = {}
+
+        if (typeof req.query?.status === 'string' && req.query.status.trim()) {
+            const status = req.query.status.trim()
+            if (!Object.prototype.hasOwnProperty.call(ALLOWED_TRANSITIONS, status)) {
+                throw new HttpError(400, 'Érvénytelen foglalási státusz.')
+            }
+            where.status = status
+        }
+
+        if (typeof req.query?.staff_id === 'string' && req.query.staff_id.trim()) {
+            where.staff_id = parsePositiveId(req.query.staff_id.trim(), 'munkatárs azonosító')
+        }
+
+        if (typeof req.query?.date === 'string' && req.query.date.trim()) {
+            const { dateStr } = parseIsoDate(req.query.date.trim(), 'date')
+            where.booking_date = dateStr
+        }
+
+        const fromDate = typeof req.query?.from === 'string' && req.query.from.trim()
+            ? parseIsoDate(req.query.from.trim(), 'from').dateStr
+            : null
+        const toDate = typeof req.query?.to === 'string' && req.query.to.trim()
+            ? parseIsoDate(req.query.to.trim(), 'to').dateStr
+            : null
+
+        if (fromDate || toDate) {
+            where.booking_date = {}
+            if (fromDate) {
+                where.booking_date[Op.gte] = fromDate
+            }
+            if (toDate) {
+                where.booking_date[Op.lte] = toDate
+            }
+        }
+
+        const bookings = await Booking.findAll({
+            where,
+            include: [
+                { model: Staff },
+                { model: Service, attributes: ['id', 'name', 'duration_min', 'price'], required: false }
+            ],
+            order: [
+                ['booking_date', 'DESC'],
+                ['start_minute', 'DESC'],
+                ['id', 'DESC']
+            ]
+        })
+
+        res.status(200).json({
+            success: true,
+            data: bookings
+        })
+    }),
     store: withController(async (req, res) => {
         const staffId = parsePositiveId(req.body.staff_id, 'munkatárs azonosító')
         const serviceId = parsePositiveId(req.body.service_id, 'szolgáltatás azonosító')
@@ -232,6 +287,42 @@ const BookingController = {
         res.status(200).json({
             success: true,
             data: booking
+        })
+    }),
+    myBookings: withController(async (req, res) => {
+        const userId = parsePositiveId(req.user?.id, 'felhasználó azonosító')
+
+        const where = { customer_id: userId }
+
+        if (typeof req.query?.status === 'string' && req.query.status.trim()) {
+            const status = req.query.status.trim()
+            if(!Object.prototype.hasOwnProperty.call(ALLOWED_TRANSITIONS, status)) {
+                throw new HttpError(400, 'Érvénytelen foglalási státusz.')
+            }
+            where.status = status
+        }
+
+        if (typeof req.query?.from === 'string' && req.query.from.trim()) {
+            const { dateStr } = parseIsoDate(req.query.from.trim(), 'from')
+            where.booking_date = { ...(where.booking_date || {}), [Op.gte]: dateStr }
+        }
+
+        const bookings = await Booking.findAll({ 
+            where,
+            include: [
+                { model: Staff },
+                { model: Service, attributes: ['id', 'name', 'duration_min', 'price'], required: false }
+            ],
+            order: [
+                ['booking_date', 'DESC'], 
+                ['start_minute', 'DESC'],
+                ['id', 'DESC']
+            ]
+        })
+        
+        res.status(200).json({
+            success: true,
+            data: bookings
         })
     })
 

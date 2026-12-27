@@ -2,15 +2,19 @@
 
 ## Services
 
-| Endpoints | Method | Auth | Description |
+| Végpont | Metódus | Auth | Leírás |
 | - | - | - | - |
-| /api/services | GET | no | Get active services |
-| /api/services/includeInactive | GET | yes | Get all services |
-| /api/services | POST | no | Create a services |
-| /api/services/:id | PUT | no | Update a service |
-| /api/services/:id | DELETE | no | Set inactive a service |
+| /api/services | GET | nem | Aktív szolgáltatások letöltése |
+| /api/services?includeInactive=true | GET | nem | Minden szolgáltatás letöltése |
+| /api/services | POST | igen | Szolgáltatás létrehozása |
+| /api/services/:id | PUT | igen | Szolgáltatás frissítése |
+| /api/services/:id | DELETE | igen | Szolgáltatás inkatívba állítása |
+| /api/services/:id?force=true | DELETE | igen | Szolgáltatás végleges törlése |
 
 ### Új szolgáltatás
+
+* Metódus: POST
+* Végpont: /api/services
 
 ```json
 {
@@ -32,6 +36,33 @@ Auth only:
 
 * DELETE :8000/api/services/4?force=true
 
+### Szolgáltatás módosítása
+
+* Metódus: PUT
+* Végpont: /api/services
+
+```json
+{
+    name: "hajvágás",
+    description: "szimpla hajvágás",
+    duration_min: 15,
+    price: 37,
+    is_active: true,
+}
+```
+
+### Szolgáltatás inkatíválása vagy törlése
+
+Inaktívba állítás:
+
+* Metódus: DELETE
+* Végpont: /api/services/30
+
+Tényleges törlés:
+
+* Metódus: DELETE
+* Végpont: /api/services/30/force=true
+
 ## Audit logs
 
 Method: GET
@@ -40,9 +71,9 @@ Endpoint: /api/auditlogs
 
 ## Staff endpoints
 
-| Endpoints | Method | Auth | Description |
+| Végpont | Metódus | Auth | Leírás |
 | - | - | - | - |
-| /api/ | GET | no | Get active staff |
+| /api/staff | GET | no | Get active staff |
 | /api/staff?active=false | GET | yes | Get all staff |
 | /api/staff/:id | GET | yes | Get a staff |
 | /api/staff | POST | no | Create a staff |

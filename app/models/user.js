@@ -3,6 +3,7 @@ import sequelize from '../database/database.js'
 
 const User = sequelize.define('user', {
     name: { type: DataTypes.STRING,  allowNull: false  },
+    full_name: { type: DataTypes.STRING, allowNull: true },    
     email: { type: DataTypes.STRING,  allowNull: true  },
     password: { type: DataTypes.STRING , allowNull: false },
     role: { 

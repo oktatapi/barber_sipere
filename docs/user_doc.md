@@ -47,12 +47,12 @@ Edit the .env file.
 All endpoint have a /api prefix.
 
 | Endpoint | Method | Auth | Description |
-|-|-|-|-|
-| /register | POST  | no |  create user |
-| /login    | POST  | no |  login  |
-| /users    | GET   | yes |  read users |
-| /users/:id | GET  | yes | read user |
-| /users/:id/password | PUT  | yes | change password |
+| - | - | - | - |
+| /register | POST | no |  create user |
+| /login | POST | no | login |
+| /users | GET | yes | read users |
+| /users/:id | GET | yes | read user |
+| /users/:id/password | PUT | yes | change password |
 
 ## The register endpoint
 
@@ -75,6 +75,23 @@ All endpoint have a /api prefix.
 ```
 
 You receive the bearear token with accessToken key.
+
+Response example:
+
+```json
+{
+  "access_token": "eyJhbG...",
+  "token_type": "Bearer",
+  "expires_in": 86400,
+  "user": {
+    "id": 1,
+    "name": "mari",
+    "email": "mari@example.com",
+    "roles": "admin"
+  }
+}
+
+̇```
 
 ## The users endpoint
 

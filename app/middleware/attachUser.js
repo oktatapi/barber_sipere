@@ -11,7 +11,7 @@ async function attachUser(req, res, next) {
         const token = auth.slice(7)
         const payload = jwt.verify(token, process.env.APP_KEY)
 
-        const user = await User.findByPk(payload.id, {
+        const user = await User.findByPk(payload.sub ?? payload.id, {
             attributes: ['id', 'role', 'is_active']
         })
         if (user && user.is_active) {

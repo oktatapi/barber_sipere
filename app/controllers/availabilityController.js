@@ -3,6 +3,7 @@ import Service from "../models/service.js";
 import Staff from "../models/staff.js";
 import StaffSchedule from "../models/staffSchedule.js";
 import StaffTimeOff from "../models/staffTimeOff.js";
+import { Op } from "sequelize";
 import { HttpError } from "../utils/httpError.js";
 import withController from "../utils/withController.js";
 
@@ -77,7 +78,7 @@ const AvailabilityController = {
             throw new HttpError(404, 'A szolgáltatás nem található vagy inkatív')
         }
 
-        const durationMin = Number(service.druation_min)
+        const durationMin = Number(service.duration_min)
         const [schedules, timeOffs, bookings] = await Promise.all([
             StaffSchedule.findAll({
                 where: { staff_id: staffId, day_of_week: dayOfWeek, is_active: true },

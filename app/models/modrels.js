@@ -17,10 +17,11 @@ db.Booking = Booking;
 db.StaffSchedule = StaffSchedule;
 db.StaffTimeOff = StaffTimeOff;
 
-// await sequelize.sync({ alter: true })
-
-/*
-Write the relationships between the models here.
-*/
+Booking.belongsTo(Staff, { foreignKey: 'staff_id' })
+Booking.belongsTo(Service, { foreignKey: 'service_id' })
+Booking.belongsTo(User, { foreignKey: 'customer_id' })
+Staff.hasMany(Booking, { foreignKey: 'staff_id' })
+Service.hasMany(Booking, { foreignKey: 'service_id' })
+User.hasMany(Booking, { foreignKey: 'customer_id' })
 
 export default db;

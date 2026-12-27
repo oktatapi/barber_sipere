@@ -4,6 +4,7 @@ import app from '../app/app.js'
 import Staff from '../app/models/staff.js'
 import Service from '../app/models/service.js'
 import StaffSchedule from '../app/models/staffSchedule.js'
+import User from '../app/models/user.js'
 import sequelize from '../app/database/database.js'
 
 const DEBUG_HTTP = process.env.DEBUG_HTTP === '1'
@@ -29,7 +30,7 @@ function assertStatus(res, expectedStatus, label = '') {
   ).to.equal(expectedStatus)
 }
 
-describe('Booking routes', () => {
+describe('booking.spec: Booking routes', () => {
   const restype = /application\/json/i
   let userToken = null
   let staffToken = null
@@ -37,7 +38,7 @@ describe('Booking routes', () => {
   let serviceId = null
   let createdBookingId = null
   const extractId = (res) =>
-    res?.body?.data?.id ?? res?.body?.id ?? res?.body?.data?.insertId ?? null
+    res?.body?.user?.id ?? res?.body?.data?.user?.id ?? res?.body?.data?.id ?? res?.body?.data?.insertId ?? null
 
   const withAuth = (req, token) =>
     token ? req.set('Authorization', `Bearer ${token}`) : req
@@ -47,7 +48,7 @@ describe('Booking routes', () => {
     if (initialized) return
     initialized = true
     await request(app)
-      .post('/api/register')
+      .post('/api/auth/register')
       .set('Accept', 'application/json')
       .send({
         name: 'vendeg',
@@ -56,7 +57,7 @@ describe('Booking routes', () => {
         password_confirmation: 'titok'
       })
     await request(app)
-      .post('/api/register')
+      .post('/api/auth/register')
       .set('Accept', 'application/json')
       .send({
         name: 'staff',
@@ -65,8 +66,9 @@ describe('Booking routes', () => {
         password_confirmation: 'titok',
         role: 'staff'
       })
+    await User.update({ role: 'staff' }, { where: { name: 'staff' } })
     const userLogin = await request(app)
-      .post('/api/login')
+      .post('/api/auth/login')
       .set('Accept', 'application/json')
       .send({
         name: 'vendeg',
@@ -77,7 +79,7 @@ describe('Booking routes', () => {
     }
 
     const staffLogin = await request(app)
-      .post('/api/login')
+      .post('/api/auth/login')
       .set('Accept', 'application/json')
       .send({
         name: 'staff',
@@ -87,8 +89,8 @@ describe('Booking routes', () => {
       console.log('STAFF LOGIN:', staffLogin.status, staffLogin.body)
     }
 
-    userToken = userLogin.body?.accessToken ?? userLogin.body?.token ?? null
-    staffToken = staffLogin.body?.accessToken ?? staffLogin.body?.token ?? null
+    userToken = userLogin.body?.access_token ?? userLogin.body?.token ?? null
+    staffToken = staffLogin.body?.access_token ?? staffLogin.body?.token ?? null
 
 
     const staffRes = await request(app)
@@ -267,5 +269,19 @@ describe('Booking routes', () => {
 
     expect(res.body.success).to.equal(true)
     expect(res.body.data.status).to.equal('cancelled')
+  }),
+  it('GET /api/bookings/me - visszaadja a saját foglalásait (200)', async function () {
+    if (!userToken) this.skip()
+
+    const res = await withAuth(
+      request(app)
+        .get('/api/bookings/me')
+        .set('Accept', 'application/json'),
+      userToken
+    )
+
+    assertStatus(res, 200, 'GET /api/bookings/me')
+    expect(res.body.success).to.equal(true)
+    expect(res.body.data).to.be.an('array')
   })
 })

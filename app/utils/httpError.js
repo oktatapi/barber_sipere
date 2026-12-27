@@ -8,7 +8,7 @@ class HttpError extends Error {
 }
 
 function sendErrorResponse(res, error) {
-    const status = error?.status || 500
+    let status = error?.status || 500
     const isDev = process.env.NODE_ENV !== 'production'
 
     let message = error?.message || 'Error! The query is failed!'

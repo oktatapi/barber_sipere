@@ -12,6 +12,10 @@ async function up({ context: QueryInterface }) {
       type: DataTypes.STRING,
       allowNull: false
     },
+    full_name: {
+      type: DataTypes.STRING,
+      allowNull: true
+    },
     email: {
       type: DataTypes.STRING,
       allowNull: true

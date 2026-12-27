@@ -117,7 +117,7 @@ const ServiceController = {
                 err.status = 400
                 throw err
             }
-            this.updates.price = servicePrice
+            updates.price = servicePrice
         }
 
         if (is_active !== undefined) {
